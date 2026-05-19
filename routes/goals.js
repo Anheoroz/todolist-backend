@@ -1,44 +1,78 @@
 var express = require('express');
 const { route } = require('./tasks');
 var router = express.Router();
+var GoalSchema = require('../models/goal');
+const DATABASE = process.env.DATABASE || 'MONGODB';
 
-let goals = [
-  { id_: 1, name: 'Goal 1', description: 'Description of Goal 1', duedate: '2024-07-01' },
-  { id_: 2, name: 'Goal 2', description: 'Description of Goal 2', duedate: '2024-07-02' },
-  { id_: 3, name: 'Goal 3', description: 'Description of Goal 3', duedate: '2024-07-03' }
-];
 
-router.get('/getGoals', (req, res) => {
-res.status(200).json(goals);
+router.get('/getGoals', async (req, res, next) => {
+    const db = req.db;
+    try {
+    if (DATABASE === 'MONGODB') {
+        let response = await GoalSchema.find({});
+        res.status(200).json(response);
+    } 
+    return res.status(500).json({ error: 'Database not configured' });
+    }
+    catch (error) {
+        console.error('Error fetching goals:', err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
 });
 
-router.post('/addGoal', (req, res) => {
-  const { name, description, duedate } = req.body;
-  if (name && description && duedate) {
-  const newGoal = { 
-    id_: Math.floor(Math.random() * 1000) + 1,
-    name, 
-    description, 
-    duedate 
-};
-goals.push(newGoal);
-res.status(200).json(newGoal);
-} 
-else {
-    res.status(400).json({ error: 'Missing required fields' });
-}
+router.post('/addGoal', async function (req, res, next) {
+    try {
+        if (!req.body || !req.body.name || !req.body.description || !req.body.dueDate) {
+            return res.status(400).json({
+                error: 'Missing required fields'
+            });
+        }
+
+        if (DATABASE !== 'MONGODB') {
+            return res.status(500).json({
+                error: 'Database not configured'
+            });
+        }
+
+        req.body.duedate = new Date(req.body.duedate);
+
+        let goal = new GoalSchema(req.body);
+        let response = await goal.save();
+
+        return res.status(200).json(response);
+
+    } catch (error) {
+        console.error('Error saving goal:', error);
+        return res.status(500).json({
+            error: error.message
+        });
+    }
 });
 
-router.delete('/removeGoal/:id', (req, res) => {    
-    if (req.params && req.params.id && !isNaN(req.params.id)) {
 
-    const goalId = parseInt(req.params.id);     
-    goals = goals.filter(goal => goal.id_ !== goalId);
-    res.status(200).json({ message: `Goal with id ${goalId} deleted` });
+router.delete('/removeGoal/:id', async function (req, res, next) {    
+    const db = req.db;
 
-} else {
-    res.status(400).json({ error: 'Invalid goal ID' });
-}
+    if (req.params && req.params.id) {
+
+        let id = req.params.id;
+
+        try {
+            
+        if (DATABASE === 'MONGODB') {
+
+                await GoalSchema.findByIdAndDelete(id);
+
+                return res.status(200).json({
+                    message: "Goal removed successfully"
+                });
+            }
+
+        } catch (error) {
+            next(error);
+        }
+    }
 });
+
 
 module.exports = router;

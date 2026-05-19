@@ -3,6 +3,9 @@ var express = require('express');
 var path = require('path');
 var cookieParser = require('cookie-parser');
 var logger = require('morgan');
+require('dotenv').config();
+
+var connectDB = require('./config/db');
 
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
@@ -10,6 +13,23 @@ var tasksRouter = require('./routes/tasks');
 var goalsRouter = require('./routes/goals');
 
 var app = express();
+
+async function initializeDataBase() {
+  try {
+    const database = (process.env.DATABASE || '').toUpperCase();
+    if (database === 'MONGODB' || process.env.MONGO_URI) {
+      await connectDB();
+    } else {
+      console.warn('No valid database specified.');
+    }
+  } catch (err) {
+    console.error('Error initializing database:', err);
+    process.exit(1);
+  }
+}
+
+initializeDataBase();
+
 
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));
