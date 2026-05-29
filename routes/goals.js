@@ -6,17 +6,17 @@ const DATABASE = process.env.DATABASE || 'MONGODB';
 
 
 router.get('/getGoals', async (req, res, next) => {
-    const db = req.db;
     try {
-    if (DATABASE === 'MONGODB') {
-        let response = await GoalSchema.find({});
-        res.status(200).json(response);
-    } 
-    return res.status(500).json({ error: 'Database not configured' });
+        if (DATABASE === 'MONGODB') {
+            let response = await GoalSchema.find({});
+            return res.status(200).json(response);
+        }
+
+        return res.status(500).json({ error: 'Database not configured' });
     }
     catch (error) {
-        console.error('Error fetching goals:', err);
-        res.status(500).json({ error: 'Internal server error' });
+        console.error('Error fetching goals:', error);
+        return res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -34,7 +34,7 @@ router.post('/addGoal', async function (req, res, next) {
             });
         }
 
-        req.body.duedate = new Date(req.body.duedate);
+        req.body.dueDate = new Date(req.body.dueDate);
 
         let goal = new GoalSchema(req.body);
         let response = await goal.save();

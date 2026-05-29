@@ -22,7 +22,7 @@ async function initializeDataBase() {
     } else {
       console.warn('No valid database specified.');
     }
-  } catch (err) {
+  } catch (error) {
     console.error('Error initializing database:', err);
     process.exit(1);
   }
@@ -42,15 +42,23 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.use('/', indexRouter);
+
 app.use((req, res, next) => {
-    if (req.headers.authorization && req.headers.authorization === '123456'){
-        next();
-    } else {
-        res.status(401).json({ error: 'Unauthorized' });
-    }
+  const protectedRoutes = ['/users', '/tasks', '/goals'];
+  const isProtectedRoute = protectedRoutes.some((route) => req.path === route || req.path.startsWith(route + '/'));
+
+  if (!isProtectedRoute || req.method === 'OPTIONS') {
+    return next();
+  }
+
+  if (req.headers.authorization && req.headers.authorization === '123456'){
+    return next();
+  }
+
+  return res.status(401).json({ error: 'Unauthorized' });
 });
 
-app.use('/', indexRouter);
 app.use('/users', usersRouter);
 app.use('/tasks', tasksRouter);
 app.use('/goals', require('./routes/goals'));

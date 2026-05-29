@@ -5,20 +5,23 @@ const DATABASE = process.env.DATABASE || 'MONGODB';
 
 
 
-router.get('/getTask', async (req, res, next) => {
-    const db = req.db;
+async function getTasksHandler(req, res, next) {
     try {
-    if (DATABASE === 'MONGODB') {
-        let response = await taskSchema.find({});
-        res.status(200).json(response);
-    } 
-    return res.status(500).json({ error: 'Database not configured' });
+        if (DATABASE === 'MONGODB') {
+            let response = await taskSchema.find({});
+            return res.status(200).json(response);
+        }
+
+        return res.status(500).json({ error: 'Database not configured' });
     }
     catch (error) {
-        console.error('Error fetching tasks:', err);
-        res.status(500).json({ error: 'Internal server error' });
+        console.error('Error fetching tasks:', error);
+        return res.status(500).json({ error: 'Internal server error' });
     }
-});
+}
+
+router.get('/getTask', getTasksHandler);
+router.get('/getTasks', getTasksHandler);
 
 router.post('/addTask', async function (req, res, next) {
     try {
@@ -34,19 +37,33 @@ router.post('/addTask', async function (req, res, next) {
             });
         }
 
-        req.body.duedate = new Date(req.body.duedate);
+        req.body.dueDate = new Date(req.body.dueDate);
+
+        console.log("BODY RECIBIDO:");
+        console.log(req.body);
+        console.log("TIPO dueDate:", typeof req.body.dueDate);
 
         let task = new taskSchema(req.body);
         let response = await task.save();
 
         return res.status(200).json(response);
 
-    } catch (error) {
-        console.error('Error saving task:', error);
-        return res.status(500).json({
-            error: error.message
-        });
     }
+    catch (error) {
+    console.error("ERROR COMPLETO:");
+    console.error(error);
+    if (error.errors) {
+    Object.keys(error.errors).forEach(key => {
+        console.log("CAMPO:", key);
+        console.log(error.errors[key]);
+    });
+}
+
+    return res.status(500).json({
+        message: error.message,
+        errors: error.errors
+    });
+}
 });
 
 
